@@ -7,7 +7,7 @@ export function getAllOffers(currentOrderNumber = 1, customerOrderHistory = []) 
     dasaraNavratri2026: true,  // Mysore Dasara / Navratri (Oct 2026) - 15%
     diwaliSeason2026: true,    // Diwali Festive Celebration (Oct 2026) - 10%
     kannadaRajyotsava: true,   // Kannada Rajyotsava (Nov 2026) - 15%
-    christmasSeason: true,     // Christmas Festive Perk (Dec 10-22) - Tiered rule
+    christmasSeason: true,     // Christmas Festive Perk (Nov 25 - Dec 15) - Tiered rule
     sankranthi2027: true,      // Makar Sankranthi / Pongal (Jan 2027) - 15%
     republicDay2027: true,     // Republic Day Special (Jan 2027) - 20%
     ugadi2027: true,           // Ugadi / Regional New Year (March 2027) - 20%
@@ -16,7 +16,7 @@ export function getAllOffers(currentOrderNumber = 1, customerOrderHistory = []) 
     anniversaryStandard: true, // Anniversary Standard Perk (Orders > 25, Jul-Aug 2027) - 15%
     independenceDay2027: true, // Independence Day Special (Aug 2027) - 20%
     ganeshChaturthi2027: true, // Ganesh Chaturthi (Sep 2027 window) - 15%
-    welcomePerk: false          // Evergreen Welcome Offer (Order #1) - 10%
+    welcomePerk: true          // Evergreen Welcome Offer (Order #1) - 10%
   };
 
   const now = new Date();
@@ -25,6 +25,11 @@ export function getAllOffers(currentOrderNumber = 1, customerOrderHistory = []) 
   const day = now.getDate();
   const hour = now.getHours();
   const minute = now.getMinutes();
+
+  // Christmas window: Nov 25 to Dec 15 (returns to normal from Dec 16)
+  const isChristmasWindow =
+    (month === 11 && day >= 25) ||
+    (month === 12 && day <= 15);
 
   const offersList = [];
 
@@ -45,7 +50,7 @@ export function getAllOffers(currentOrderNumber = 1, customerOrderHistory = []) 
   // ==========================================================================
   // 1. GANESH CHATURTHI (Late August / Early September 2026 & 2027) - 15% (5-7 days window)
   // ==========================================================================
-  const isGaneshWindow = (year === 2026 && month === 9 && day <= 10) || 
+  const isGaneshWindow = (year === 2026 && month === 9 && day <= 10) ||
                          (year === 2027 && ((month === 8 && day >= 25) || (month === 9 && day <= 8)));
 
   if (ENABLE_OFFERS.ganeshChaturthi2026 && isGaneshWindow && currentOrderNumber <= 20 && !alreadyGotMonthlyOffer) {
@@ -111,58 +116,49 @@ export function getAllOffers(currentOrderNumber = 1, customerOrderHistory = []) 
   }
 
   // ==========================================================================
-// 5. CHRISTMAS FESTIVE PERK (Nov 25 - Dec 15) - Tiered Rule
-// First 5 orders: 10% (Min ₹999)
-// Orders 6-15: 7% (Min ₹599)
-// Orders 16-25: 5% (Min ₹300)
-// Max 1 code per month per customer account / phone number
-// ==========================================================================
+  // 5. CHRISTMAS FESTIVE PERK (Nov 25 - Dec 15)
+  // ==========================================================================
+  if (
+    ENABLE_OFFERS.christmasSeason &&
+    isChristmasWindow &&
+    !alreadyGotMonthlyOffer
+  ) {
+    let christmasTier = null;
 
-const isChristmasWindow =
-  (month === 11 && day >= 25) ||
-  (month === 12 && day <= 15);
+    if (currentOrderNumber <= 5) {
+      christmasTier = {
+        code: "TREATS10",
+        discount: "10% OFF",
+        minOrder: 999,
+        condition: "First 5 orders • Min. order ₹999 • Max 1 per month"
+      };
+    } else if (currentOrderNumber <= 15) {
+      christmasTier = {
+        code: "TREATS7",
+        discount: "7% OFF",
+        minOrder: 599,
+        condition: "Orders 6-15 • Min. order ₹599 • Max 1 per month"
+      };
+    } else if (currentOrderNumber <= 25) {
+      christmasTier = {
+        code: "TREATS5",
+        discount: "5% OFF",
+        minOrder: 300,
+        condition: "Orders 16-25 • Min. order ₹300 • Max 1 per month"
+      };
+    }
 
-if (
-  ENABLE_OFFERS.christmasSeason &&
-  isChristmasWindow &&
-  !alreadyGotMonthlyOffer
-) {
-  let christmasTier = null;
-
-  if (currentOrderNumber <= 5) {
-    christmasTier = {
-      code: "TREATS10",
-      discount: "10% OFF",
-      minOrder: 999,
-      condition: "First 5 orders • Min. order ₹999 • Max 1 per month"
-    };
-  } else if (currentOrderNumber <= 15) {
-    christmasTier = {
-      code: "TREATS7",
-      discount: "7% OFF",
-      minOrder: 599,
-      condition: "Orders 6–15 • Min. order ₹599 • Max 1 per month"
-    };
-  } else if (currentOrderNumber <= 25) {
-    christmasTier = {
-      code: "TREATS5",
-      discount: "5% OFF",
-      minOrder: 300,
-      condition: "Orders 16–25 • Min. order ₹300 • Max 1 per month"
-    };
+    if (christmasTier) {
+      offersList.push({
+        id: "christmas_perk",
+        tag: "FESTIVE",
+        title: "Christmas Festive Perk",
+        description: "Spread the joy with warm seasonal treats and handcrafted holiday boxes.",
+        ...christmasTier,
+        themeColor: "#15803D"
+      });
+    }
   }
-
-  if (christmasTier) {
-    offersList.push({
-      id: "christmas_perk",
-      tag: "FESTIVE",
-      title: "Christmas Festive Perk",
-      description: "Spread the joy with warm seasonal treats and handcrafted holiday boxes.",
-      ...christmasTier,
-      themeColor: "#15803D"
-    });
-  }
-}
 
   // ==========================================================================
   // 6. MAKAR SANKRANTHI / PONGAL (January 12-17, 2027) - 15%
@@ -268,8 +264,8 @@ if (
   // 11. INDEPENDENCE DAY SPECIAL (August 1-15, 2027, 00:00 AM - 23:59 PM) - 10%
   // ==========================================================================
   const currentTotalMinutes = hour * 60 + minute;
-  const startTotalMinutes = 0 * 60 + 0; 
-  const endTotalMinutes = 23 * 60 + 59;   
+  const startTotalMinutes = 0 * 60 + 0;
+  const endTotalMinutes = 23 * 60 + 59;
 
   const isAugDateWindow2027 = year === 2027 && month === 8 && day >= 1 && day <= 15;
   const isWithinTimeWindow = currentTotalMinutes >= startTotalMinutes && currentTotalMinutes <= endTotalMinutes;
@@ -288,19 +284,24 @@ if (
   }
 
   // ==========================================================================
-  // 12. EVERGREEN DEFAULT STORE OFFER (First Order Only - All Year Round) - 10%
+  // 12. EVERGREEN DEFAULT STORE OFFER
+  // Auto-pauses during Christmas campaign (Nov 25 - Dec 15), resumes Dec 16
   // ==========================================================================
-  if (ENABLE_OFFERS.welcomePerk && currentOrderNumber === 1) {
+  if (
+    ENABLE_OFFERS.welcomePerk &&
+    currentOrderNumber === 1 &&
+    !isChristmasWindow
+  ) {
     offersList.push({
       id: 'welcome_perk',
-      tag: "WELCOME",
-      title: "Welcome Offer",
-      description: "Try our handcrafted freshness.",
-      code: "APPFIRST",
-      discount: "10% OFF",
-      condition: "Min. order value ₹250",
+      tag: 'WELCOME',
+      title: 'Welcome Offer',
+      description: 'Try our handcrafted freshness.',
+      code: 'APPFIRST',
+      discount: '10% OFF',
+      condition: 'Min. order value ₹250',
       minOrder: 250,
-      themeColor: "#FF5958"
+      themeColor: '#FF5958'
     });
   }
 

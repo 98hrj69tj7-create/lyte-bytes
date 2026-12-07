@@ -240,7 +240,8 @@ export default function ItemCard({ item, openModal, addToCart, resolveImagePath,
       <StorageGuidelineModal 
         isOpen={showStorageModal} 
         onClose={() => setShowStorageModal(false)} 
-        guideline={guideline} 
+        guideline={guideline}
+        itemName={item?.name}
       />
 
       <BulkOrdersModal isOpen={isBulkModalOpen} onClose={() => setIsBulkModalOpen(false)} />

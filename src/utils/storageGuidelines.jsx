@@ -1,13 +1,17 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import ReactDOM from 'react-dom';
-import { X, ShieldCheck, Clock } from 'lucide-react';
+import { Share2, Check, ShieldCheck, Clock } from 'lucide-react';
 
 export default function StorageGuidelineModal({ 
   isOpen = false, 
   onClose = () => {}, 
   guideline = null, 
+  itemName = '',
   theme = {} 
 }) {
+  const [isShared, setIsShared] = useState(false);
+  const shareTimerRef = useRef(null);
+
   // Lock background body scroll when active
   useEffect(() => {
     if (isOpen) {
@@ -36,6 +40,7 @@ export default function StorageGuidelineModal({
       document.body.style.width = '';
       document.body.style.height = '';
       window.removeEventListener('keydown', handleKeyDown);
+      if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
     };
   }, [isOpen, onClose]);
 
@@ -43,6 +48,38 @@ export default function StorageGuidelineModal({
 
   const brandColor = theme?.brand || '#FF5958';
   const textTheme = theme?.text || '#1A1816';
+
+  const handleShare = async () => {
+    const formattedSteps = (guideline.steps || [])
+      .map((step, index) => `${index + 1}. ${step}`)
+      .join('\n');
+
+    const shareMessage =
+      `*Lyte Bytes — Storage & Care Guide*\n` +
+      (itemName ? `*Item:* ${itemName}\n` : '') +
+      `*${guideline.title}*\n` +
+      (guideline.shelfLife ? `*Shelf Life:* ${guideline.shelfLife}\n` : '') +
+      `\n*Care Instructions:*\n${formattedSteps}\n\n` +
+      `Crafted fresh with zero preservatives.`;
+
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: itemName ? `${itemName} — Storage Guidelines` : guideline.title,
+          text: shareMessage
+        });
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(shareMessage);
+        setIsShared(true);
+        if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
+        shareTimerRef.current = setTimeout(() => setIsShared(false), 1800);
+      } else {
+        window.open(`https://wa.me/?text=${encodeURIComponent(shareMessage)}`, '_blank', 'noopener,noreferrer');
+      }
+    } catch (err) {
+      // User dismissed native share sheet
+    }
+  };
 
   const modalContent = (
     /* 1. Full-Viewport Edge-to-Edge Backdrop anchored to bottom */
@@ -57,10 +94,10 @@ export default function StorageGuidelineModal({
         backdropFilter: 'blur(8px)', 
         WebkitBackdropFilter: 'blur(8px)',
         display: 'flex', 
-        alignItems: 'flex-end', // Anchors bottom sheet to the bottom edge
+        alignItems: 'flex-end',
         justifyContent: 'center',
         zIndex: 99999, 
-        padding: 'clamp(16px, 4vw, 22px)',     // 💡 FLUID PADDING
+        padding: 'clamp(16px, 4vw, 22px)',
         boxSizing: 'border-box',
         cursor: 'pointer',
         fontFamily: "'Plus Jakarta Sans', sans-serif"
@@ -73,7 +110,7 @@ export default function StorageGuidelineModal({
         }
       `}</style>
 
-      {/* 2. Bottom Sheet Container with your precise fluid settings */}
+      {/* 2. Bottom Sheet Container */}
       <div 
         onClick={(e) => e.stopPropagation()}
         style={{
@@ -102,7 +139,7 @@ export default function StorageGuidelineModal({
           <div style={{ width: '40px', height: '4px', backgroundColor: 'rgba(197, 160, 89, 0.4)', borderRadius: '4px' }} />
         </div>
 
-        {/* Header with Title & Polished Close Button */}
+        {/* Header with Title & Share Button */}
         <div style={{
           display: 'flex', 
           alignItems: 'center', 
@@ -137,14 +174,26 @@ export default function StorageGuidelineModal({
 
           <button 
             type="button"
-            onClick={onClose}
+            onClick={handleShare}
+            aria-label="Share Storage Guidelines"
+            title="Share Storage Guidelines"
             style={{ 
-              background: 'rgba(255, 255, 255, 0.8)', border: '1px solid rgba(197, 160, 89, 0.3)', 
-              borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', 
-              justifyContent: 'center', cursor: 'pointer', padding: 0, flexShrink: 0, boxShadow: '0 2px 6px rgba(0,0,0,0.05)'
+              background: isShared ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255, 255, 255, 0.8)', 
+              border: isShared ? '1px solid #10B981' : '1px solid rgba(197, 160, 89, 0.3)', 
+              borderRadius: '50%', 
+              width: '32px', 
+              height: '32px', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center', 
+              cursor: 'pointer', 
+              padding: 0, 
+              flexShrink: 0, 
+              boxShadow: '0 2px 6px rgba(0,0,0,0.05)',
+              transition: 'all 0.2s ease'
             }}
           >
-            <X size={16} color={textTheme} />
+            {isShared ? <Check size={15} color="#059669" /> : <Share2 size={15} color={textTheme} />}
           </button>
         </div>
 

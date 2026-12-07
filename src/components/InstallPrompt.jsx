@@ -7,16 +7,21 @@ export default function InstallPrompt({ theme = {} }) {
   const [showBanner, setShowBanner] = useState(false);
   const [isIos, setIsIos] = useState(false);
 
+  const now = new Date();
+  const month = now.getMonth() + 1;
+  const day = now.getDate();
+  const isChristmasSale = (month === 11 && day >= 25) || (month === 12 && day <= 15);
+
   useEffect(() => {
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
     if (isStandalone) return;
 
     // 🔥 Reduced cooldown to 30 minutes so users see it more frequently
     const dismissedTime = localStorage.getItem('lyte_bytes_pwa_dismissed_time');
-    const now = new Date().getTime();
+    const currentMs = new Date().getTime();
     const thirtyMinutesInMs = 30 * 60 * 1000;
     
-    if (dismissedTime && (now - parseInt(dismissedTime, 10)) < thirtyMinutesInMs) {
+    if (dismissedTime && (currentMs - parseInt(dismissedTime, 10)) < thirtyMinutesInMs) {
       return;
     }
 
@@ -152,7 +157,7 @@ export default function InstallPrompt({ theme = {} }) {
                 textTransform: 'uppercase', 
                 color: '#8A6D2B' 
               }}>
-                App Exclusive
+                {isChristmasSale ? 'Christmas Sale' : 'App Exclusive'}
               </span>
               <h3 style={{ 
                 fontFamily: "'sans-serif", 
@@ -163,7 +168,7 @@ export default function InstallPrompt({ theme = {} }) {
                 textTransform: 'uppercase',
                 letterSpacing: '0.5px'
               }}>
-                10% OFF on First Order
+                {isChristmasSale ? 'Festive Treats on Your Order' : '10% OFF on First Order'}
               </h3>
             </div>
           </div>
@@ -188,9 +193,13 @@ export default function InstallPrompt({ theme = {} }) {
             margin: 0, 
             fontWeight: '500' 
           }}>
-            {isIos 
-              ? "Unlock your welcome perk and enjoy a seamless ordering experience. Tap the Share button (⎋) below and select 'Add to Home Screen' (➕)."
-              : "Add Lyte Bytes to your device home screen to unlock instant rewards, smooth app navigation, and your welcome savings."}
+            {isChristmasSale
+              ? (isIos
+                  ? "Enjoy our Christmas Sale (Nov 25 – Dec 15) with quick app access. Tap the Share button (⎋) below and select 'Add to Home Screen' (➕)."
+                  : "Add Lyte Bytes to your home screen for quick ordering during our Christmas Sale (Nov 25 – Dec 15)")
+              : (isIos 
+                  ? "Unlock your welcome perk and enjoy a seamless ordering experience. Tap the Share button (⎋) below and select 'Add to Home Screen' (➕)."
+                  : "Add Lyte Bytes to your device home screen to unlock instant rewards, smooth app navigation, and your welcome savings.")}
           </p>
 
           <div style={{ 
@@ -206,7 +215,11 @@ export default function InstallPrompt({ theme = {} }) {
             color: '#8A6D2B'
           }}>
             <Tag size={15} color="#FF5958" style={{ flexShrink: 0 }} />
-            <span>Use code <strong style={{ color: '#1A1816' }}>APPFIRST</strong> at checkout</span>
+            {isChristmasSale ? (
+              <span>Check the <strong style={{ color: '#1A1816' }}>Plans</strong> tab for active <strong style={{ color: '#1A1816' }}>TREATS</strong> festive codes</span>
+            ) : (
+              <span>Use code <strong style={{ color: '#1A1816' }}>APPFIRST</strong> at checkout</span>
+            )}
           </div>
 
           <div style={{ display: 'flex', gap: '10px', width: '100%', boxSizing: 'border-box', marginTop: '6px' }}>
@@ -249,7 +262,11 @@ export default function InstallPrompt({ theme = {} }) {
               }}
             >
               <Download size={16} />
-              <span>{isIos ? 'Install Now' : 'Install & Save 10%'}</span>
+              <span>
+                {isChristmasSale
+                  ? (isIos ? 'Install Now' : 'Install App')
+                  : (isIos ? 'Install Now' : 'Install & Save 10%')}
+              </span>
             </button>
           </div>
         </div>
