@@ -16,7 +16,7 @@ export function getAllOffers(currentOrderNumber = 1, customerOrderHistory = []) 
     anniversaryStandard: true, // Anniversary Standard Perk (Orders > 25, Jul-Aug 2027) - 15%
     independenceDay2027: true, // Independence Day Special (Aug 2027) - 20%
     ganeshChaturthi2027: true, // Ganesh Chaturthi (Sep 2027 window) - 15%
-    welcomePerk: true          // Evergreen Welcome Offer (Order #1) - 10%
+    welcomePerk: false          // Evergreen Welcome Offer (Order #1) - 10%
   };
 
   const now = new Date();
@@ -111,32 +111,58 @@ export function getAllOffers(currentOrderNumber = 1, customerOrderHistory = []) 
   }
 
   // ==========================================================================
-  // 5. CHRISTMAS FESTIVE PERK (Dec 10-22, 2026 & 2027) - Tiered Rule
-  // First 5 orders: 20% (Min ₹999) | Next 10 orders: 15% (Min ₹599) | Next 10 orders: 10% (Min ₹300)
-  // Max 1 code per month per customer account / phone number
-  // ==========================================================================
-  if (ENABLE_OFFERS.christmasSeason && month === 12 && day >= 10 && day <= 22 && !alreadyGotMonthlyOffer) {
-    let christmasTier = null;
+// 5. CHRISTMAS FESTIVE PERK (Nov 25 - Dec 15) - Tiered Rule
+// First 5 orders: 10% (Min ₹999)
+// Orders 6-15: 7% (Min ₹599)
+// Orders 16-25: 5% (Min ₹300)
+// Max 1 code per month per customer account / phone number
+// ==========================================================================
 
-    if (currentOrderNumber <= 5) {
-      christmasTier = { code: "TREATS20", discount: "20% OFF", minOrder: 999, condition: "First 5 orders • Min. order ₹999 • Max 1 per month" };
-    } else if (currentOrderNumber <= 15) {
-      christmasTier = { code: "TREATS15", discount: "15% OFF", minOrder: 599, condition: "Orders 6–15 • Min. order ₹599 • Max 1 per month" };
-    } else if (currentOrderNumber <= 25) {
-      christmasTier = { code: "TREATS10", discount: "10% OFF", minOrder: 300, condition: "Orders 16–25 • Min. order ₹300 • Max 1 per month" };
-    }
+const isChristmasWindow =
+  (month === 11 && day >= 25) ||
+  (month === 12 && day <= 15);
 
-    if (christmasTier) {
-      offersList.push({
-        id: 'christmas_perk',
-        tag: "FESTIVE",
-        title: "Christmas Festive Perk",
-        description: "Spread the joy with warm seasonal treats and handcrafted holiday boxes.",
-        ...christmasTier,
-        themeColor: "#15803D"
-      });
-    }
+if (
+  ENABLE_OFFERS.christmasSeason &&
+  isChristmasWindow &&
+  !alreadyGotMonthlyOffer
+) {
+  let christmasTier = null;
+
+  if (currentOrderNumber <= 5) {
+    christmasTier = {
+      code: "TREATS10",
+      discount: "10% OFF",
+      minOrder: 999,
+      condition: "First 5 orders • Min. order ₹999 • Max 1 per month"
+    };
+  } else if (currentOrderNumber <= 15) {
+    christmasTier = {
+      code: "TREATS7",
+      discount: "7% OFF",
+      minOrder: 599,
+      condition: "Orders 6–15 • Min. order ₹599 • Max 1 per month"
+    };
+  } else if (currentOrderNumber <= 25) {
+    christmasTier = {
+      code: "TREATS5",
+      discount: "5% OFF",
+      minOrder: 300,
+      condition: "Orders 16–25 • Min. order ₹300 • Max 1 per month"
+    };
   }
+
+  if (christmasTier) {
+    offersList.push({
+      id: "christmas_perk",
+      tag: "FESTIVE",
+      title: "Christmas Festive Perk",
+      description: "Spread the joy with warm seasonal treats and handcrafted holiday boxes.",
+      ...christmasTier,
+      themeColor: "#15803D"
+    });
+  }
+}
 
   // ==========================================================================
   // 6. MAKAR SANKRANTHI / PONGAL (January 12-17, 2027) - 15%
