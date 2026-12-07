@@ -32,7 +32,7 @@ export default function QuietUpdatePill({ visible, onRefresh, onDismiss }) {
       }}
     >
       <span style={{ fontWeight: '500', color: '#57534E', whiteSpace: 'nowrap' }}>
-        New menu &amp; updates ready
+        Fresh items are ready
       </span>
 
       <button
