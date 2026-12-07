@@ -49,37 +49,56 @@ export default function StorageGuidelineModal({
   const brandColor = theme?.brand || '#FF5958';
   const textTheme = theme?.text || '#1A1816';
 
-  const handleShare = async () => {
-    const formattedSteps = (guideline.steps || [])
-      .map((step, index) => `${index + 1}. ${step}`)
-      .join('\n');
+const APP_URL = 'https://lyte-bytes.vercel.app';
 
-    const shareMessage =
-      `*Lyte Bytes — Storage & Care Guide*\n` +
-      (itemName ? `*Item:* ${itemName}\n` : '') +
-      `*${guideline.title}*\n` +
-      (guideline.shelfLife ? `*Shelf Life:* ${guideline.shelfLife}\n` : '') +
-      `\n*Care Instructions:*\n${formattedSteps}\n\n` +
-      `Crafted fresh with zero preservatives.`;
+const handleShare = async () => {
+  const formattedSteps = (guideline.steps || [])
+    .map((step, index) => `${index + 1}. ${step}`)
+    .join('\n');
 
-    try {
-      if (navigator.share) {
-        await navigator.share({
-          title: itemName ? `${itemName} — Storage Guidelines` : guideline.title,
-          text: shareMessage
-        });
-      } else if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(shareMessage);
-        setIsShared(true);
-        if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
-        shareTimerRef.current = setTimeout(() => setIsShared(false), 1800);
-      } else {
-        window.open(`https://wa.me/?text=${encodeURIComponent(shareMessage)}`, '_blank', 'noopener,noreferrer');
-      }
-    } catch (err) {
-      // User dismissed native share sheet
+  const cleanTitle = (guideline.title || '').trim();
+  const normalizedItem = (itemName || '').trim().toLowerCase();
+  const titleAlreadyHasItem =
+    normalizedItem && cleanTitle.toLowerCase().includes(normalizedItem);
+
+  const headingLine = itemName
+    ? `*${itemName}*${!titleAlreadyHasItem && cleanTitle ? ` — ${cleanTitle}` : ''}\n`
+    : cleanTitle
+      ? `*${cleanTitle}*\n`
+      : '';
+
+  const baseBody =
+    `*Lyte Bytes — Storage & Care Guide*\n` +
+    headingLine +
+    (guideline.shelfLife ? `*Shelf Life:* ${guideline.shelfLife}\n` : '') +
+    `\n*Care Instructions:*\n${formattedSteps}\n\n` +
+    `Crafted fresh with zero preservatives.`;
+
+  const fullTextWithLink = `${baseBody}\nOrder or explore more at Lyte Bytes: ${APP_URL}`;
+
+  try {
+    if (navigator.share) {
+      await navigator.share({
+        title: itemName ? `${itemName} — Storage Guidelines` : cleanTitle || 'Storage Guidelines',
+        text: baseBody,
+        url: APP_URL
+      });
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(fullTextWithLink);
+      setIsShared(true);
+      if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
+      shareTimerRef.current = setTimeout(() => setIsShared(false), 1800);
+    } else {
+      window.open(
+        `https://wa.me/?text=${encodeURIComponent(fullTextWithLink)}`,
+        '_blank',
+        'noopener,noreferrer'
+      );
     }
-  };
+  } catch (err) {
+    // User dismissed native share sheet
+  }
+};
 
   const modalContent = (
     /* 1. Full-Viewport Edge-to-Edge Backdrop anchored to bottom */
