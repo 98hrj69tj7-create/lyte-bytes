@@ -1,6 +1,17 @@
 import React, { useState, useRef } from 'react';
-import { Tag, X, Clock, ShieldCheck } from 'lucide-react';
+import { Tag, X, Clock } from 'lucide-react';
 import { getAllOffers } from '../utils/offersEngine';
+
+function getConditionLines(condition) {
+  if (!condition) return [];
+  if (Array.isArray(condition)) {
+    return condition.map((item) => String(item).trim()).filter(Boolean);
+  }
+  return String(condition)
+    .split(/\s*[•|·]\s*|\n+/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
 
 export default function FloatingOffersBalloon() {
   const [isOpen, setIsOpen] = useState(false);
@@ -29,7 +40,7 @@ export default function FloatingOffersBalloon() {
     if (!isDragging) return;
     hasMovedRef.current = true;
     const touch = e.touches[0];
-    
+
     let newX = touch.clientX - dragOffsetRef.current.x;
     let newY = touch.clientY - dragOffsetRef.current.y;
 
@@ -169,18 +180,18 @@ export default function FloatingOffersBalloon() {
 
       {/* Slide-Up Offers Modal */}
       {isOpen && (
-        <div 
+        <div
           onClick={() => setIsOpen(false)}
           style={{
             position: 'fixed', inset: 0,
-            backgroundColor: 'rgba(20, 15, 12, 0.8)', 
-            backdropFilter: 'blur(8px)', 
+            backgroundColor: 'rgba(20, 15, 12, 0.8)',
+            backdropFilter: 'blur(8px)',
             WebkitBackdropFilter: 'blur(8px)',
             display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
             zIndex: 99999, padding: '20px', boxSizing: 'border-box'
           }}
         >
-          <div 
+          <div
             onClick={(e) => e.stopPropagation()}
             style={{
               background: 'linear-gradient(135deg, #FFFDF9 0%, #FAF4EB 100%)',
@@ -196,20 +207,21 @@ export default function FloatingOffersBalloon() {
             }}
           >
             {/* Modal Header */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '14px', borderBottom: '1px solid rgba(197, 160, 89, 0.3)', marginBottom: '14px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Tag size={18} color="#C5A059" />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '14px', borderBottom: '1px solid rgba(197, 160, 89, 0.3)', marginBottom: '14px', flexShrink: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                <Tag size={18} color="#C5A059" style={{ flexShrink: 0 }} />
                 <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '20px', fontWeight: '700', color: '#1A1816', margin: 0, textTransform: 'uppercase', letterSpacing: '0.8px' }}>
                   Available Offers
                 </h3>
               </div>
-              <button 
+              <button
                 type="button"
                 onClick={() => setIsOpen(false)}
                 style={{
                   background: 'rgba(197, 160, 89, 0.15)', border: '1px solid rgba(197, 160, 89, 0.3)',
                   borderRadius: '50%', width: '28px', height: '28px', display: 'flex',
-                  alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#1A1816'
+                  alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#1A1816',
+                  flexShrink: 0
                 }}
               >
                 <X size={16} />
@@ -217,72 +229,133 @@ export default function FloatingOffersBalloon() {
             </div>
 
             {/* Scrollable Offers List */}
-            <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '12px', paddingRight: '4px' }}>
-              {offers.map((offer) => (
-                <div 
-                  key={offer.id}
-                  style={{
-                    background: '#FFFFFF',
-                    borderRadius: '16px',
-                    padding: '16px',
-                    border: '1px dashed #C5A059',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '8px',
-                    boxShadow: '0 4px 16px rgba(44, 34, 30, 0.04)'
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ 
-                      background: 'rgba(197, 160, 89, 0.12)', border: '1px solid rgba(197, 160, 89, 0.3)',
-                      padding: '2px 8px', borderRadius: '10px', fontSize: '10px', fontWeight: '700',
-                      letterSpacing: '0.8px', textTransform: 'uppercase', color: '#8A6D2B'
-                    }}>
-                      CODE: {offer.tag}
-                    </span>
-                    <span style={{ 
-                      fontSize: '11px', fontWeight: '800', background: '#FF5958', color: '#FFFFFF',
-                      padding: '2px 8px', borderRadius: '6px'
-                    }}>
-                      {offer.discount}
-                    </span>
-                  </div>
+            <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '12px', paddingRight: '4px', minHeight: 0 }}>
+              {offers.map((offer) => {
+                const conditionLines = getConditionLines(offer.condition);
 
-                  <h4 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '17px', fontWeight: '700', margin: 0, color: '#1A1816' }}>
-                    {offer.title}
-                  </h4>
-                  
-                  <p style={{ fontSize: '12.5px', color: '#78716C', margin: 0, lineHeight: '1.4' }}>
-                    {offer.description}
-                  </p>
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', paddingTop: '8px', borderTop: '1px solid rgba(197, 160, 89, 0.2)' }}>
-                    <span style={{ fontSize: '11px', fontWeight: '600', color: '#8A6D2B' }}>
-                      {offer.condition}
-                    </span>
-                    
-                    {/* Validity Info Badge */}
-                    <div style={{
+                return (
+                  <div
+                    key={offer.id}
+                    style={{
+                      background: '#FFFFFF',
+                      borderRadius: '16px',
+                      padding: '16px',
+                      border: '1px dashed #C5A059',
                       display: 'flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      color: '#059669',
-                      fontSize: '11px',
-                      fontWeight: '700',
-                      backgroundColor: 'rgba(5, 150, 105, 0.08)',
-                      padding: '4px 8px',
-                      borderRadius: '8px',
-                      border: '1px solid rgba(5, 150, 105, 0.2)'
-                    }}>
-                      <Clock size={12} />
-                      <span>Valid: One-Time Use</span>
+                      flexDirection: 'column',
+                      gap: '8px',
+                      boxShadow: '0 4px 16px rgba(44, 34, 30, 0.04)',
+                      boxSizing: 'border-box'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                      <span style={{
+                        background: 'rgba(197, 160, 89, 0.12)', border: '1px solid rgba(197, 160, 89, 0.3)',
+                        padding: '2px 8px', borderRadius: '10px', fontSize: '10px', fontWeight: '700',
+                        letterSpacing: '0.8px', textTransform: 'uppercase', color: '#8A6D2B'
+                      }}>
+                        CODE: {offer.tag}
+                      </span>
+                      <span style={{
+                        fontSize: '11px', fontWeight: '800', background: '#FF5958', color: '#FFFFFF',
+                        padding: '2px 8px', borderRadius: '6px', flexShrink: 0
+                      }}>
+                        {offer.discount}
+                      </span>
+                    </div>
+
+                    <h4 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '17px', fontWeight: '700', margin: 0, color: '#1A1816' }}>
+                      {offer.title}
+                    </h4>
+
+                    <p style={{ fontSize: '12.5px', color: '#78716C', margin: 0, lineHeight: '1.4' }}>
+                      {offer.description}
+                    </p>
+
+                    {/* Conditions List + Validity Badge */}
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '12px',
+                        marginTop: '6px',
+                        paddingTop: '10px',
+                        borderTop: '1px solid rgba(197, 160, 89, 0.2)',
+                        minWidth: 0
+                      }}
+                    >
+                      {conditionLines.length > 0 ? (
+                        <ul
+                          style={{
+                            listStyle: 'none',
+                            margin: 0,
+                            padding: 0,
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '4px',
+                            flex: 1,
+                            minWidth: 0
+                          }}
+                        >
+                          {conditionLines.map((line, index) => (
+                            <li
+                              key={index}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                fontSize: '11.5px',
+                                fontWeight: '600',
+                                color: '#8A6D2B',
+                                lineHeight: '1.35'
+                              }}
+                            >
+                              <span
+                                style={{
+                                  width: '4px',
+                                  height: '4px',
+                                  borderRadius: '50%',
+                                  backgroundColor: '#C5A059',
+                                  flexShrink: 0
+                                }}
+                              />
+                              <span>{line}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <div style={{ flex: 1, minWidth: 0 }} />
+                      )}
+
+                      {/* Validity Info Badge */}
+                      <div
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          color: '#059669',
+                          fontSize: '11px',
+                          fontWeight: '700',
+                          backgroundColor: 'rgba(5, 150, 105, 0.08)',
+                          padding: '6px 10px',
+                          borderRadius: '8px',
+                          border: '1px solid rgba(5, 150, 105, 0.2)',
+                          flexShrink: 0,
+                          whiteSpace: 'nowrap',
+                          alignSelf: 'center'
+                        }}
+                      >
+                        <Clock size={12} style={{ flexShrink: 0 }} />
+                        <span>Valid: One-Time Use</span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
-            <div style={{ textAlign: 'center', marginTop: '14px', fontSize: '11px', color: '#78716C', fontWeight: '500' }}>
+            <div style={{ textAlign: 'center', marginTop: '14px', fontSize: '11px', color: '#78716C', fontWeight: '500', flexShrink: 0 }}>
               ✨ Discounts are available to apply during checkout.
             </div>
           </div>

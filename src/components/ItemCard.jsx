@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import BulkOrdersModal from './BulkOrdersModal';
-import StorageGuidelineModal from '../utils/storageGuidelines';
+import StorageGuidelineModal, { getStorageGuideline } from '../utils/storageGuidelines';
 
 /* ==========================================================================
    TAG STYLES CONFIGURATION (SORTED ALPHABETICALLY A-Z)
@@ -16,39 +16,6 @@ const TAG_STYLES = {
   NEW: { label: 'New', bg: 'rgba(16, 185, 129, 0.1)', border: '#10B981', text: '#34D399', emoji: '✨' },
   PREMIUM: { label: 'Gourmet', bg: 'rgba(168, 85, 247, 0.1)', border: '#A855F7', text: '#C084FC', emoji: '👑' }
 };
-
-/* ==========================================================================
-   STORAGE & CARE INSTRUCTIONS DATASET (SORTED ALPHABETICALLY A-Z)
-   ========================================================================== */
-const STORAGE_DATA = {
-  beverages: { title: "Directions: Non-Alcoholic Wine", shelfLife: "12 Months (Unopened) / 5 Days (Opened)", steps: ["Store unopened bottles in a cool, dark location away from direct sunlight.", "Serve chilled (8°C–10°C) for the best flavor profile.", "Keep refrigerated once opened and consume within 5 days."] },
-  dryBakery: { title: "Directions: Cookies & Festive Treats", shelfLife: "30–40 Days", steps: ["Store in an airtight tin or glass container immediately after opening.", "Keep in a cool, dry pantry away from direct heat and sunlight.", "Always use clean, completely dry hands or tongs when handling to maintain crispness."] },
-  freshCakes: { title: "Directions: Fresh Cakes & Loaves", shelfLife: "3–5 Days (Refrigerated)", steps: ["Store in a refrigerator inside an airtight container to retain soft sponge texture.", "Allow slice to sit at room temperature for 15 minutes before serving for maximum flavor.", "Keep remaining cake wrapped or covered to prevent frosting oxidation."] },
-  jamsSpreads: { title: "Directions: Jams & Spreads", shelfLife: "3 Months (Refrigerated)", steps: ["Refrigerate immediately after unsealing.", "Always serve with a clean, dry spoon to prevent moisture contamination.", "Ensure the jar lid is sealed tightly after every use."] },
-  mealsBiryani: { title: "Directions: Fresh Meals & Biryanis", shelfLife: "Consume within 2–4 Hours", steps: ["Best enjoyed hot immediately upon delivery.", "If storing for later, refrigerate below 5°C within 2 hours of arrival.", "Reheat thoroughly in a microwave (1–2 mins) or covered pan on medium heat prior to serving."] },
-  pickles: { title: "Directions: Ammi's Achar", shelfLife: "6 Months", steps: ["Always use a fresh, completely dry spoon to avoid moisture-induced spoilage.", "Maintain a subtle layer of oil over the surface to lock in freshness.", "If oil level depletes, heat 2 tbsp of refined oil, cool completely, and pour over the top.", "Store in a cool pantry or refrigerate after opening for extended longevity."] },
-  plumCake: { title: "Directions: Traditional Rich Plum Cake", shelfLife: "25–30 Days", steps: ["Keep tightly wrapped in cling film or in an airtight container to preserve moisture.", "Store in a cool, dry place. Do not refrigerate, as cold air dries out the crumb.", "Optionally brush lightly with wine or orange juice periodically to retain deep moisture.", "Warm in a microwave (20–30 sec) or preheated OTG (120°C for 3–4 mins) for optimal warmth and aroma."] },
-  sandwichesCutlets: { title: "Directions: Sandwiches & Cutlets", shelfLife: "Consume Fresh (Within 3 Hours)", steps: ["Best consumed fresh for maximum crunch and optimal flavor.", "For cutlets, reheat in an air fryer (180°C for 2–3 mins) or dry skillet to restore crispness.", "Keep sandwiches wrapped in foil in a cool area if consuming within a short window."] }
-};
-
-function getStorageGuideline(item) {
-  if (!item) return STORAGE_DATA.mealsBiryani;
-  const name = (item.name || '').toLowerCase();
-  const category = (item.category || item.Category || '').toLowerCase();
-  const subCategory = (item.subCategory || item.SubCategory || item['Sub Category'] || '').toLowerCase();
-  const fullContext = `${name} ${category} ${subCategory}`;
-
-  if (fullContext.includes('plum cake') || fullContext.includes('plum')) return STORAGE_DATA.plumCake;
-  if (fullContext.includes('cake') || fullContext.includes('frosting') || fullContext.includes('banana cake') || fullContext.includes('sponge')) return STORAGE_DATA.freshCakes;
-  if (fullContext.includes('cookie') || fullContext.includes('kulkul') || fullContext.includes('shortbread') || fullContext.includes('assorted box') || fullContext.includes('oat meal')) return STORAGE_DATA.dryBakery;
-  if (fullContext.includes('achar') || fullContext.includes('pickle') || fullContext.includes('thokku')) return STORAGE_DATA.pickles;
-  if (fullContext.includes('jam') || fullContext.includes('chutney') || fullContext.includes('spread')) return STORAGE_DATA.jamsSpreads;
-  if (fullContext.includes('sandwich') || fullContext.includes('cutlet')) return STORAGE_DATA.sandwichesCutlets;
-  if (fullContext.includes('wine') || fullContext.includes('grape')) return STORAGE_DATA.beverages;
-  if (fullContext.includes('meal') || fullContext.includes('biryani') || fullContext.includes('catering')) return STORAGE_DATA.mealsBiryani;
-
-  return STORAGE_DATA.mealsBiryani;
-}
 
 function normalizeTagKey(tag) {
   if (!tag) return '';
@@ -99,7 +66,12 @@ export default function ItemCard({ item, openModal, addToCart, resolveImagePath,
   const displayPrice = hasVariants ? item.variants[0].price : (parseFloat(item?.price) || 0);
   const displayUnit = item?.unit || (hasVariants ? item.variants[0].label : "");
 
-  const guideline = getStorageGuideline(item);
+  const guideline = getStorageGuideline({
+    itemName: item?.name || item?.Item_Name || '',
+    category: item?.category || item?.Category || '',
+    subCategory: item?.subCategory || item?.SubCategory || item['Sub Category'] || item?.Sub_Category || '',
+    description: item?.description || item?.Description || ''
+  });
 
   const rawTags = item?.tags || item?.Tags || item?.TAGS || item?.tag || item?.Tag || '';
   const parsedTags = (Array.isArray(rawTags) ? rawTags : typeof rawTags === 'string' ? rawTags.split(',') : []).map(t => normalizeTagKey(t)).filter(Boolean);
@@ -127,10 +99,10 @@ export default function ItemCard({ item, openModal, addToCart, resolveImagePath,
 
   return (
     <>
-      <div 
+      <div
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
-        style={{ 
+        style={{
           padding: isGridView ? '10px' : '10px 12px', borderRadius: 'clamp(14px, 4vw, 16px)', display: 'flex', flexDirection: isGridView ? 'column' : 'row', gap: isGridView ? '10px' : '12px', overflow: 'hidden',
           background: isHovered ? 'linear-gradient(135deg, rgba(38, 33, 29, 0.96) 0%, rgba(22, 19, 16, 0.98) 100%)' : 'linear-gradient(135deg, rgba(30, 26, 23, 0.92) 0%, rgba(18, 15, 13, 0.96) 100%)',
           backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
@@ -139,17 +111,17 @@ export default function ItemCard({ item, openModal, addToCart, resolveImagePath,
           alignItems: isGridView ? 'stretch' : 'center', transform: isHovered ? 'translateY(-2px)' : 'translateY(0px)', transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)', cursor: 'pointer', boxSizing: 'border-box', width: '100%', fontFamily: "'Plus Jakarta Sans', sans-serif"
         }}
       >
-        <div 
+        <div
           role="button" tabIndex={0} aria-label={`View image for ${item?.name || 'item'}`}
-          onClick={(e) => { e.stopPropagation(); openModal('ZOOM', item); }} 
+          onClick={(e) => { e.stopPropagation(); openModal('ZOOM', item); }}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); openModal('ZOOM', item); } }}
           onMouseEnter={() => setIsImgHovered(true)} onMouseLeave={() => setIsImgHovered(false)}
           style={{ position: 'relative', cursor: 'pointer', flexShrink: 0, borderRadius: '12px', overflow: 'hidden', width: isGridView ? '100%' : '90px', height: isGridView ? '125px' : '90px', backgroundColor: 'rgba(0, 0, 0, 0.4)', border: '1px solid rgba(255, 255, 255, 0.05)' }}
         >
-          <img 
-            src={resolveImagePath ? resolveImagePath(item.imageUrl, 'menu-items') : item.imageUrl} 
-            alt={item.name} 
-            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transform: isImgHovered ? 'scale(1.08)' : 'scale(1)', transition: 'transform 0.35s ease' }} 
+          <img
+            src={resolveImagePath ? resolveImagePath(item.imageUrl, 'menu-items') : item.imageUrl}
+            alt={item.name}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transform: isImgHovered ? 'scale(1.08)' : 'scale(1)', transition: 'transform 0.35s ease' }}
           />
           {variationString && (
             <div style={{ position: 'absolute', bottom: '6px', left: '6px', backgroundColor: 'rgba(0, 0, 0, 0.75)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', borderRadius: '6px', padding: '4px 6px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(255, 255, 255, 0.15)', boxShadow: '0 2px 6px rgba(0, 0, 0, 0.5)', zIndex: 2 }}>
@@ -175,23 +147,23 @@ export default function ItemCard({ item, openModal, addToCart, resolveImagePath,
             <div style={{ fontFamily: "'Cormorant Garamond', serif", fontWeight: '600', fontSize: 'clamp(17px, 4.5vw, 20px)', color: '#FFFFFF', lineHeight: '1.1', letterSpacing: '0.4px', textAlign: 'left', width: '100%', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: isGridView ? 'normal' : 'nowrap' }}>
               {item.name}
             </div>
-            
+
             {(displayUnit || (isGridView && (hasVariants || isCateringMeal))) && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--font-caption)', lineHeight: '1.3', letterSpacing: '0.1px', textAlign: 'left', width: '100%', flexWrap: 'wrap', minWidth: 0 }}>
                 {displayUnit && <span style={{ color: '#C5A059', fontStyle: 'italic', fontWeight: '400', fontFamily: "sans-serif", whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{displayUnit}</span>}
                 {isGridView && (hasVariants || isCateringMeal) && <span style={{ fontSize: '10px', color: '#A1A1AA', fontWeight: '500', fontStyle: 'normal', whiteSpace: 'nowrap' }}>{displayUnit ? '• Customisable' : 'Customisable'}</span>}
               </div>
             )}
-            
+
             {primaryTag && (
               <div style={{ marginTop: '5px', display: 'flex', justifyContent: 'flex-start', width: '100%', minWidth: 0 }}>
                 <InlineTagBadge tagKey={primaryTag} />
               </div>
             )}
           </div>
-          
+
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginTop: isGridView ? '8px' : '4px', minWidth: '0', gap: '8px' }}>
-            
+
             <div style={{ minWidth: 0 }}>
               {(hasVariants || isCateringMeal) && !isGridView && (
                 <span style={{ fontSize: '9.5px', color: '#A1A1AA', fontWeight: '500', whiteSpace: 'nowrap' }}>
@@ -207,25 +179,25 @@ export default function ItemCard({ item, openModal, addToCart, resolveImagePath,
                 </div>
               )}
 
-              <button 
+              <button
                 onClick={handleAddClick}
                 onMouseDown={() => setIsPressed(true)} onMouseUp={() => setIsPressed(false)}
                 onTouchStart={() => setIsPressed(true)} onTouchEnd={() => setIsPressed(false)}
                 style={{
                   background: isAddedRecently ? 'linear-gradient(135deg, #10B981 0%, #059669 100%)' : 'linear-gradient(135deg, #FF5958 0%, #E11D48 100%)',
-                  color: '#FFFFFF', 
-                  border: '1px solid rgba(255, 255, 255, 0.2)', 
-                  padding: '4px 10px', 
-                  borderRadius: '16px', 
-                  fontWeight: '600', 
-                  fontSize: 'var(--font-caption)', 
-                  letterSpacing: '0.2px', 
+                  color: '#FFFFFF',
+                  border: '1px solid rgba(255, 255, 255, 0.2)',
+                  padding: '4px 10px',
+                  borderRadius: '16px',
+                  fontWeight: '600',
+                  fontSize: 'var(--font-caption)',
+                  letterSpacing: '0.2px',
                   cursor: 'pointer',
                   boxShadow: isAddedRecently ? '0 3px 10px rgba(16, 185, 129, 0.35)' : '0 3px 12px rgba(255, 89, 88, 0.3)',
-                  transform: isPressed ? 'scale(0.94)' : (isAddedRecently ? 'scale(1.03)' : 'scale(1)'), 
-                  transition: 'transform 0.15s ease, background 0.3s ease, box-shadow 0.3s ease', 
-                  lineHeight: '1.2', 
-                  flexShrink: 0, 
+                  transform: isPressed ? 'scale(0.94)' : (isAddedRecently ? 'scale(1.03)' : 'scale(1)'),
+                  transition: 'transform 0.15s ease, background 0.3s ease, box-shadow 0.3s ease',
+                  lineHeight: '1.2',
+                  flexShrink: 0,
                   whiteSpace: 'nowrap'
                 }}
               >
@@ -237,9 +209,9 @@ export default function ItemCard({ item, openModal, addToCart, resolveImagePath,
       </div>
 
       {/* Storage Guideline Modal Component */}
-      <StorageGuidelineModal 
-        isOpen={showStorageModal} 
-        onClose={() => setShowStorageModal(false)} 
+      <StorageGuidelineModal
+        isOpen={showStorageModal}
+        onClose={() => setShowStorageModal(false)}
         guideline={guideline}
         itemName={item?.name}
       />

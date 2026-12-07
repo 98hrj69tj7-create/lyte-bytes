@@ -2,6 +2,267 @@ import React, { useEffect, useState, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import { Share2, Check, ShieldCheck, Clock } from 'lucide-react';
 
+const STORAGE_PROFILES = [
+  {
+    id: 'fresh_meals_biryani',
+    priority: 100,
+    keywords: [
+      'biryani',
+      'catering biryani',
+      'catering meals',
+      'thali',
+      'veg meal',
+      'non-veg meal',
+      'roti',
+      'dal',
+      'salan',
+      'raita',
+      'executive meal pass'
+    ],
+    guideline: {
+      title: 'DIRECTIONS: FRESH MEALS & BIRYANI',
+      shelfLife: 'Consume within 2–4 Hours',
+      steps: [
+        'Best enjoyed hot immediately upon delivery.',
+        'If storing for later, refrigerate below 5°C within 2 hours of arrival.',
+        'Reheat thoroughly in a microwave (1–2 mins) or covered pan on medium heat prior to serving.'
+      ]
+    }
+  },
+  {
+    id: 'finger_foods',
+    priority: 90,
+    keywords: [
+      'sandwich',
+      'pockets',
+      'falafel',
+      'cutlets',
+      'finger foods',
+      'coleslaw',
+      'masala',
+      'tikka'
+    ],
+    guideline: {
+      title: 'DIRECTIONS: FINGER FOODS & SNACKS',
+      shelfLife: 'Best within 2–4 Hours (up to 24 hrs refrigerated)',
+      steps: [
+        'Enjoy fresh upon arrival for crispness and texture.',
+        'Keep covered in an airtight container if holding briefly; refrigerate if kept overnight.',
+        'Crisp up briefly in an air fryer, OTG, or dry pan rather than microwaving soggy pastries or breads.'
+      ]
+    }
+  },
+  {
+    id: 'festive_indulgence',
+    priority: 112,
+    keywords: [
+      'festive indulgence',
+      'snowfall',
+      'dark velvet',
+      'winter mosaic'
+    ],
+    guideline: {
+      title: 'DIRECTIONS: FESTIVE INDULGENCE & CARE',
+      shelfLife: '25–30 Days',
+      steps: [
+        'Keep tightly wrapped in cling film or stored in an airtight container to lock in moisture and aroma.',
+        'Store in a cool, dry place away from direct heat and sunlight. Do not refrigerate, as cold air can dry out the texture.'
+      ]
+    }
+  },
+  {
+    id: 'plum_cake',
+    priority: 110,
+    keywords: [
+      'plum cake',
+      'traditional rich plum'
+    ],
+    guideline: {
+      title: 'DIRECTIONS: TRADITIONAL RICH PLUM CAKE',
+      shelfLife: '25–30 Days',
+      steps: [
+        'Keep tightly wrapped in cling film or in an airtight container to preserve moisture.',
+        'Store in a cool, dry place. Do not refrigerate, as cold air dries out the crumb.',
+        'Optionally brush lightly with wine or orange juice periodically to retain deep moisture.',
+        'Warm in a microwave (20–30 sec) or preheated OTG (120°C for 3–4 mins) for optimal warmth and aroma.'
+      ]
+    }
+  },
+  {
+    id: 'christmas_treats_bakes',
+    priority: 80,
+    keywords: [
+      'kulkul',
+      'rose cookies',
+      'shortbreads',
+      'oat meal',
+      'almond florentines',
+      'christmas assorted box',
+      'christmas treats',
+      'cookies'
+    ],
+    guideline: {
+      title: 'DIRECTIONS: BAKERY TREATS & COOKIES',
+      shelfLife: '2–4 Weeks in Airtight Storage',
+      steps: [
+        'Store in a clean, dry, airtight container at room temperature away from moisture and direct sunlight.',
+        'Avoid refrigeration unless specified, as condensation can soften crisp textures.',
+        'Seal the lid promptly after each serving to retain crunch and aroma.'
+      ]
+    }
+  },
+  {
+    id: 'frosted_and_loaf_cakes',
+    priority: 75,
+    keywords: [
+      'birthday cake',
+      'wedding cake',
+      'banana cake loaf',
+      'frosting',
+      'sponge cake'
+    ],
+    guideline: {
+      title: 'DIRECTIONS: CAKES & LOAVES',
+      shelfLife: '2–4 Days (Refrigerated for frosted cakes)',
+      steps: [
+        'Keep frosted cakes refrigerated in a covered box and bring to room temperature 20–30 minutes before serving.',
+        'Store loaf items wrapped or in an airtight container in a cool spot.',
+        'Use a clean, dry knife when slicing and reseal any remaining portion.'
+      ]
+    }
+  },
+  {
+    id: 'achar_jams_spreads',
+    priority: 70,
+    keywords: [
+      'achar',
+      'thokku',
+      'jam',
+      'chutney',
+      'mango jam',
+      'strawberry jam',
+      'guava jam',
+      'ripe mango chutney',
+      'strawberry chutney'
+    ],
+    guideline: {
+      title: 'DIRECTIONS: ACHAR, JAMS & SPREADS',
+      shelfLife: 'Check jar label / refrigerate after opening',
+      steps: [
+        'Always use a clean, completely dry spoon—never wet utensils—to prevent spoilage.',
+        'For achar and thokku, ensure the oil layer covers the contents and close the lid tightly after use.',
+        'Refrigerate jams and chutneys after opening and keep away from direct heat.'
+      ]
+    }
+  },
+  {
+    id: 'beverages',
+    priority: 65,
+    keywords: [
+      'grape wine',
+      'wine'
+    ],
+    guideline: {
+      title: 'DIRECTIONS: CRAFT BEVERAGES',
+      shelfLife: 'Consume promptly once opened',
+      steps: [
+        'Store upright in a cool, dark place away from direct sunlight.',
+        'Chill lightly before serving if desired, and refrigerate any opened bottle.'
+      ]
+    }
+  }
+];
+
+const GENERAL_FALLBACK_GUIDELINE = {
+  title: 'DIRECTIONS: FRESHLY CRAFTED CARE',
+  shelfLife: 'Best enjoyed fresh',
+  steps: [
+    'Crafted in small batches with zero preservatives—check pack or order notes for specific serving guidance.',
+    'Store in a clean, covered container away from direct heat, moisture, and sunlight.',
+    'Warm gently only if appropriate for the item.'
+  ]
+};
+
+function normalizeInput(inputOrName, category, subCategory, description) {
+  if (inputOrName && typeof inputOrName === 'object') {
+    return {
+      itemName:
+        inputOrName.itemName ||
+        inputOrName.Item_Name ||
+        inputOrName.name ||
+        '',
+      category:
+        inputOrName.category ||
+        inputOrName.Category ||
+        '',
+      subCategory:
+        inputOrName.subCategory ||
+        inputOrName.Sub_Category ||
+        inputOrName.sub_category ||
+        '',
+      description:
+        inputOrName.description ||
+        inputOrName.Description ||
+        ''
+    };
+  }
+
+  return {
+    itemName: inputOrName || '',
+    category: category || '',
+    subCategory: subCategory || '',
+    description: description || ''
+  };
+}
+
+export function getStorageGuideline(inputOrName = '', category = '', subCategory = '', description = '') {
+  const {
+    itemName,
+    category: cat,
+    subCategory: subCat,
+    description: desc
+  } = normalizeInput(inputOrName, category, subCategory, description);
+
+  const haystack = [itemName, subCat, cat, desc]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
+  if (!haystack.trim()) {
+    return GENERAL_FALLBACK_GUIDELINE;
+  }
+
+  let bestMatch = null;
+  let bestScore = -1;
+
+  for (const profile of STORAGE_PROFILES) {
+    let matchCount = 0;
+    let longestKeywordLen = 0;
+
+    for (const kw of profile.keywords) {
+      const cleanKw = kw.toLowerCase().trim();
+      if (!cleanKw) continue;
+
+      if (haystack.includes(cleanKw)) {
+        matchCount += 1;
+        if (cleanKw.length > longestKeywordLen) {
+          longestKeywordLen = cleanKw.length;
+        }
+      }
+    }
+
+    if (matchCount > 0) {
+      const score = profile.priority + matchCount * 10 + longestKeywordLen;
+      if (score > bestScore) {
+        bestScore = score;
+        bestMatch = profile.guideline;
+      }
+    }
+  }
+
+  return bestMatch || GENERAL_FALLBACK_GUIDELINE;
+}
+
 export default function StorageGuidelineModal({ 
   isOpen = false, 
   onClose = () => {}, 
