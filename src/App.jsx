@@ -24,6 +24,9 @@ import InstallPrompt from './components/InstallPrompt';
 import { trackAbandonedLead } from './components/leadTracker';
 import Papa from 'papaparse';
 import { Star, X } from 'lucide-react';
+import { useQuietUpdatePill } from './hook/useQuietUpdatePill';
+import QuietUpdatePill from './components/QuietUpdatePill';
+
 
 // --- IMAGE RESOLVER ---
 const resolveImagePath = (path, folder = '') => {
@@ -183,6 +186,8 @@ function useLocalStorage(key, initialValue) {
 export default function App() {
   const [view, setView] = useState('home');
   const mainContainerRef = useRef(null);
+
+  const { shouldShowPill, applyUpdate, dismissPill } = useQuietUpdatePill(view);
 
   const hideFloatingOfferViews = ['account', 'profile', 'admin-customers', 'track', 'verifying', 'payment', 'wall_of_love', 'info', 'concierge', 'delivery', 'cart', 'chatbot'];
 
@@ -617,6 +622,7 @@ export default function App() {
   return (
     <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column', position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: theme.bg, color: theme.text, fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
       <Header theme={theme} setView={setView} />
+        <QuietUpdatePill visible={shouldShowPill} onRefresh={applyUpdate} onDismiss={dismissPill} />
       
       <main ref={mainContainerRef} style={{ flex: 1, paddingTop: '5px', paddingLeft: '20px', paddingRight: '20px', paddingBottom: '90dvh', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
         {view === 'offers' && (
